@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📧 AI Email Writer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px}
+.container{max-width:800px;margin:0 auto}
+h1{color:#fff;text-align:center;font-size:2.2em;margin-bottom:10px;text-shadow:0 2px 4px rgba(0,0,0,.2)}
+.subtitle{color:rgba(255,255,255,.85);text-align:center;margin-bottom:30px}
+.card{background:#fff;border-radius:16px;padding:30px;margin-bottom:20px;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+label{display:block;font-weight:600;margin-bottom:6px;color:#333}
+textarea,input,select{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:10px;font-size:15px;transition:border .2s}
+textarea:focus,input:focus,select:focus{outline:none;border-color:#667eea}
+textarea{resize:vertical;min-height:100px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.btn{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff;border:none;padding:14px 28px;border-radius:10px;font-size:16px;font-weight:600;cursor:pointer;width:100%;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(102,126,234,.4)}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.result{background:#f8fafc;border-radius:12px;padding:20px;margin-top:20px;border-left:4px solid #667eea}
+.result h3{color:#667eea;margin-bottom:10px}
+.result pre{white-space:pre-wrap;font-family:inherit;line-height:1.6}
+.subject-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:#eef2ff;color:#4f46e5;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500}
+.loading{text-align:center;padding:30px;color:#667eea;font-size:1.1em}
+.hidden{display:none}
+.tone-selector{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.tone-btn{padding:8px 16px;border:2px solid #e2e8f0;border-radius:8px;background:#fff;cursor:pointer;font-weight:500;transition:all .2s}
+.tone-btn.active{border-color:#667eea;background:#eef2ff;color:#4f46e5}
+.tone-btn:hover{border-color:#667eea}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>📧 AI Email Writer</h1>
+<p class="subtitle">Powered by MiMo V2.5 — Generate professional emails in seconds</p>
+
+<div class="card">
+<label>Context / What is the email about?</label>
+<textarea id="context" placeholder="e.g., Thank a client for a successful project completion and discuss next quarter's goals..."></textarea>
+
+<div class="row" style="margin-top:15px">
+<div>
+<label>Recipient</label>
+<input type="text" id="recipient" placeholder="e.g., John Smith, CEO">
+</div>
+<div>
+<label>Language</label>
+<select id="language">
+<option value="english">English</option>
+<option value="spanish">Spanish</option>
+<option value="french">French</option>
+<option value="german">German</option>
+<option value="chinese">Chinese</option>
+</select>
+</div>
+</div>
+
+<label style="margin-top:15px">Tone</label>
+<div class="tone-selector">
+<button class="tone-btn active" data-tone="professional">💼 Professional</button>
+<button class="tone-btn" data-tone="casual">😊 Casual</button>
+<button class="tone-btn" data-tone="urgent">⚡ Urgent</button>
+<button class="tone-btn" data-tone="friendly">🤝 Friendly</button>
+<button class="tone-btn" data-tone="persuasive">🎯 Persuasive</button>
+</div>
+
+<button class="btn" id="generateBtn" onclick="generateEmail()">✨ Generate Email</button>
+
+<div id="result" class="result hidden">
+<h3>📧 Generated Email</h3>
+<pre id="emailBody"></pre>
+<h3 style="margin-top:15px">📝 Subject Lines</h3>
+<div class="subject-chips" id="subjectChips"></div>
+<h3 style="margin-top:15px">🔄 Follow-up</h3>
+<pre id="followupBody"></pre>
+</div>
+
+<div id="loading" class="loading hidden">⏳ Generating your email with AI...</div>
+</div>
+</div>
+
+<script>
+let selectedTone='professional';
+document.querySelectorAll('.tone-btn').forEach(btn=>{
+btn.addEventListener('click',()=>{
+document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+selectedTone=btn.dataset.tone;
+});
+});
+
+async function generateEmail(){
+const ctx=document.getElementById('context').value;
+if(!ctx.trim()){alert('Please enter email context');return;}
+document.getElementById('loading').classList.remove('hidden');
+document.getElementById('result').classList.add('hidden');
+document.getElementById('generateBtn').disabled=true;
+
+try{
+const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({context:ctx,recipient:document.getElementById('recipient').value,tone:selectedTone,language:document.getElementById('language').value})});
+const data=await res.json();
+document.getElementById('emailBody').textContent=data.email||'No email generated';
+document.getElementById('subjectChips').innerHTML=(data.subject_variants||[]).map(s=>`<span class="chip">${s}</span>`).join('');
+document.getElementById('followupBody').textContent=data.followup||'No follow-up generated';
+document.getElementById('result').classList.remove('hidden');
+}catch(e){alert('Error: '+e.message);}
+finally{document.getElementById('loading').classList.add('hidden');document.getElementById('generateBtn').disabled=false;}
+}
+</script>
+</body>
+</html>
